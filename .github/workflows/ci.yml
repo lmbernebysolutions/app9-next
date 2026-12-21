@@ -1,0 +1,94 @@
+name: CI
+
+"on":
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  fmt-and-installer:
+    name: CI / fmt and installer
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all --check
+      - run: sh -n scripts/install.sh
+
+  linux:
+    name: CI / Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Install test dependencies
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/microsoft*.list /etc/apt/sources.list.d/microsoft*.sources
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth alsa-utils
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo clippy --locked --all-targets --features wayland -- -D warnings
+      - run: xvfb-run -a cargo test --locked
+      - name: Test native system CA trust
+        run: |
+          version=$(cargo metadata --locked --no-deps --format-version 1 | jq -er '.packages[0].version')
+          case "$version" in 0.[0-3].*) exit 0 ;; esac
+
+          test_bin=$(cargo test --locked --lib --no-run --message-format=json |
+            jq -er 'select(.reason == "compiler-artifact" and .target.kind == ["lib"] and .profile.test).executable // empty')
+          test_name=models::brain::transport::ca_trust::system_ca_store
+          "$test_bin" --list | grep -Fx "$test_name: test"
+
+          # Only the test process and its children should see the fixture as a system root.
+          sudo unshare --mount --propagation private sh -eu -c '
+            mount -o bind,ro -- "$1" /etc/ssl/certs/ca-certificates.crt
+            exec setpriv --reuid "$2" --regid "$3" --clear-groups --no-new-privs \
+              "$4" --exact "$5" --ignored
+          ' sh "$PWD/tests/fixtures/tls/ca.pem.fixture" "$(id -u)" "$(id -g)" "$test_bin" "$test_name"
+      - run: xvfb-run -a cargo test --locked --features wayland
+
+  macos:
+    name: CI / macOS
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+
+  windows:
+    name: CI / Windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
