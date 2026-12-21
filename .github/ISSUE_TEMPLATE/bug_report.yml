@@ -1,0 +1,55 @@
+name: Bug Report
+description: Report a crash, capture/audio issue, or model protocol failure in DeskDive
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please sanitize any API keys, private screen text, usernames, or local paths before submitting. For installation or routing setup help, please use [Discussions](https://github.com/lymvista/DeskDive/discussions).
+  - type: input
+    id: version
+    attributes:
+      label: DeskDive version
+      description: Output of `deskdive --version` or release tag (e.g. `v0.4.1`)
+      placeholder: "0.4.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system & display session
+      options:
+        - Linux (X11)
+        - Linux (Wayland)
+        - Windows
+        - macOS
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Describe what you ran, what you expected, and what actually happened.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Minimal commands or TOML routing snippet (with no API keys or private hosts).
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Sanitized `deskdive doctor --json` output
+      description: Run `deskdive doctor --json` and remove any private hostnames or paths if present.
+      render: json
+  - type: checkboxes
+    id: confirm
+    attributes:
+      label: Confirmation
+      options:
+        - label: I searched existing issues and Discussions, and stripped any API keys, private text, or local paths.
+          required: true

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Questions, Setup & Model Configs (Discussions)
+    url: https://github.com/lymvista/DeskDive/discussions
+    about: Ask installation, routing, Ollama/DeepSeek/Gemini setup, or usage questions here instead of opening an issue
+  - name: Setup & MCP Integration Guide
+    url: https://github.com/lymvista/DeskDive/blob/main/skills/deskdive/SKILL.md
+    about: Step-by-step installation, deskdive doctor --json, and stdio MCP config
+  - name: Security Vulnerability Reporting
+    url: https://github.com/lymvista/DeskDive/blob/main/SECURITY.md
+    about: Do not disclose credentials or security vulnerabilities in public issues
